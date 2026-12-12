@@ -1,0 +1,378 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Location Selection</title>
+
+<style>
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    font-family: Arial, sans-serif;
+    background: linear-gradient(135deg, #d8f3dc, #b7e4c7, #95d5b2);
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 20px;
+}
+
+.container {
+    background: white;
+    width: 100%;
+    max-width: 500px;
+    padding: 30px;
+    border-radius: 20px;
+    box-shadow: 0 8px 25px rgba(0,0,0,0.15);
+}
+
+h1 {
+    text-align: center;
+    color: #16834a;
+    margin-bottom: 8px;
+}
+
+.subtitle {
+    text-align: center;
+    color: #666;
+    margin-bottom: 25px;
+}
+
+label {
+    display: block;
+    margin-top: 15px;
+    margin-bottom: 7px;
+    font-weight: bold;
+    color: #245b3c;
+}
+
+select {
+    width: 100%;
+    padding: 12px;
+    border: 1px solid #b7d9c4;
+    border-radius: 10px;
+    font-size: 15px;
+    background: #f7fff9;
+}
+
+select:focus {
+    outline: 2px solid #35a66a;
+}
+
+.buttons {
+    display: flex;
+    gap: 12px;
+    margin-top: 25px;
+}
+
+button {
+    flex: 1;
+    padding: 13px;
+    border: none;
+    border-radius: 10px;
+    font-size: 16px;
+    cursor: pointer;
+}
+
+.save {
+    background: #16834a;
+    color: white;
+}
+
+.reset {
+    background: #e5e5e5;
+    color: #333;
+}
+
+button:hover {
+    opacity: 0.85;
+}
+
+.result {
+    display: none;
+    background: #e9f9ef;
+    border-left: 5px solid #16834a;
+    padding: 15px;
+    margin-top: 20px;
+    border-radius: 10px;
+    color: #245b3c;
+    line-height: 1.7;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <h1>📍 Location Selection</h1>
+    <p class="subtitle">Select your complete location</p>
+
+    <label>🌍 Select Country</label>
+    <select id="country" onchange="loadStates()">
+        <option value="">Select Country</option>
+        <option value="India">India</option>
+        <option value="Pakistan">Pakistan</option>
+        <option value="Nepal">Nepal</option>
+        <option value="Bangladesh">Bangladesh</option>
+        <option value="Sri Lanka">Sri Lanka</option>
+    </select>
+
+    <label>🏙️ Select State</label>
+    <select id="state" onchange="loadDistricts()" disabled>
+        <option value="">Select State</option>
+    </select>
+
+    <label>📌 Select District</label>
+    <select id="district" onchange="loadTalukas()" disabled>
+        <option value="">Select District</option>
+    </select>
+
+    <label>🏡 Select Taluka</label>
+    <select id="taluka" onchange="loadVillages()" disabled>
+        <option value="">Select Taluka</option>
+    </select>
+
+    <label>🌳 Select Village</label>
+    <select id="village" disabled>
+        <option value="">Select Village</option>
+    </select>
+
+    <div class="buttons">
+        <button class="save" onclick="saveLocation()">Save Location</button>
+        <button class="reset" onclick="resetForm()">Reset</button>
+    </div>
+
+    <div class="result" id="result"></div>
+
+</div>
+
+<script>
+
+// Location Data
+const locationData = {
+
+    India: {
+        Maharashtra: {
+            Nashik: {
+                Nashik: ["Nashik", "Makhmalabad", "Deolali"],
+                Sinnar: ["Sinnar", "Wavi", "Musalgav"],
+                Niphad: ["Niphad", "Lasalgaon", "Pimpalgaon"],
+                Yeola: ["Yeola", "Andarsul", "Patoda"]
+            },
+
+            Pune: {
+                Pune: ["Shivane", "Khadakwasla", "Kondhwa"],
+                Haveli: ["Loni Kalbhor", "Uruli Kanchan"],
+                Baramati: ["Baramati", "Morgaon"]
+            },
+
+            Ahmednagar: {
+                Ahmednagar: ["Ahmednagar", "Savedi"],
+                Shrirampur: ["Shrirampur", "Belapur"],
+                Rahata: ["Shirdi", "Loni"]
+            },
+
+            Mumbai: {
+                Mumbai: ["Andheri", "Bandra", "Dadar"]
+            }
+        },
+
+        Gujarat: {
+            Ahmedabad: {
+                Ahmedabad: ["Bopal", "Sanand", "Dholka"]
+            },
+            Surat: {
+                Surat: ["Adajan", "Udhna", "Olpad"]
+            }
+        },
+
+        Rajasthan: {
+            Jaipur: {
+                Jaipur: ["Sanganer", "Amer", "Chomu"]
+            },
+            Jodhpur: {
+                Jodhpur: ["Osian", "Bhopalgarh"]
+            }
+        }
+    },
+
+    Pakistan: {
+        Punjab: {
+            Lahore: {
+                Lahore: ["Model Town", "Johar Town"]
+            }
+        }
+    },
+
+    Nepal: {
+        Bagmati: {
+            Kathmandu: {
+                Kathmandu: ["Thamel", "Kirtipur"]
+            }
+        }
+    },
+
+    Bangladesh: {
+        Dhaka: {
+            Dhaka: {
+                Dhaka: ["Mirpur", "Uttara"]
+            }
+        }
+    },
+
+    "Sri Lanka": {
+        Western: {
+            Colombo: {
+                Colombo: ["Dehiwala", "Kotte"]
+            }
+        }
+    }
+};
+
+
+// Fill Dropdown
+function fillSelect(id, items, placeholder) {
+    const select = document.getElementById(id);
+
+    select.innerHTML = `<option value="">${placeholder}</option>`;
+
+    items.forEach(item => {
+        const option = document.createElement("option");
+        option.value = item;
+        option.textContent = item;
+        select.appendChild(option);
+    });
+
+    select.disabled = items.length === 0;
+}
+
+
+// Reset lower dropdowns
+function resetBelow(level) {
+    const fields = ["state", "district", "taluka", "village"];
+    const placeholders = [
+        "Select State",
+        "Select District",
+        "Select Taluka",
+        "Select Village"
+    ];
+
+    const start = fields.indexOf(level);
+
+    for (let i = start; i < fields.length; i++) {
+        fillSelect(fields[i], [], placeholders[i]);
+    }
+
+    document.getElementById("result").style.display = "none";
+}
+
+
+// Country to State
+function loadStates() {
+    resetBelow("state");
+
+    const country = document.getElementById("country").value;
+
+    const states = country
+        ? Object.keys(locationData[country])
+        : [];
+
+    fillSelect("state", states, "Select State");
+}
+
+
+// State to District
+function loadDistricts() {
+    resetBelow("district");
+
+    const country = document.getElementById("country").value;
+    const state = document.getElementById("state").value;
+
+    const districts = country && state
+        ? Object.keys(locationData[country][state])
+        : [];
+
+    fillSelect("district", districts, "Select District");
+}
+
+
+// District to Taluka
+function loadTalukas() {
+    resetBelow("taluka");
+
+    const country = document.getElementById("country").value;
+    const state = document.getElementById("state").value;
+    const district = document.getElementById("district").value;
+
+    const talukas = country && state && district
+        ? Object.keys(locationData[country][state][district])
+        : [];
+
+    fillSelect("taluka", talukas, "Select Taluka");
+}
+
+
+// Taluka to Village
+function loadVillages() {
+    resetBelow("village");
+
+    const country = document.getElementById("country").value;
+    const state = document.getElementById("state").value;
+    const district = document.getElementById("district").value;
+    const taluka = document.getElementById("taluka").value;
+
+    const villages = country && state && district && taluka
+        ? locationData[country][state][district][taluka]
+        : [];
+
+    fillSelect("village", villages, "Select Village");
+}
+
+
+// Save Location
+function saveLocation() {
+    const country = document.getElementById("country").value;
+    const state = document.getElementById("state").value;
+    const district = document.getElementById("district").value;
+    const taluka = document.getElementById("taluka").value;
+    const village = document.getElementById("village").value;
+
+    if (!country || !state || !district || !taluka || !village) {
+        alert("Please select all location details!");
+        return;
+    }
+
+    const result = document.getElementById("result");
+
+    result.innerHTML = `
+        <strong>✅ Location Saved Successfully!</strong><br>
+        Country: ${country}<br>
+        State: ${state}<br>
+        District: ${district}<br>
+        Taluka: ${taluka}<br>
+        Village: ${village}
+    `;
+
+    result.style.display = "block";
+}
+
+
+// Reset Form
+function resetForm() {
+    document.getElementById("country").value = "";
+
+    resetBelow("state");
+
+    document.getElementById("result").style.display = "none";
+}
+
+</script>
+
+</body>
+</html>
